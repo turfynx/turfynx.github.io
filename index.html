@@ -2,6 +2,7 @@
 <h2>レース一覧</h2>
 <div class="row"><label>開催日 <input id="cardDate" type="date"></label>
 <label>競馬場 <select id="cardVenue"></select></label></div>
+<p class="muted">写真なしで試すには、12月5日・中山の「1R デモ」を選択してください。</p>
 <div id="cardRaces" class="row"></div>
 <p id="cardStatus" aria-live="polite" class="muted"></p>
 <button type="button" id="saveRaceCard">現在の出馬表を保存</button>
@@ -144,6 +145,23 @@ function saveRaceCard(explicit = false) {
   return true;
 }
 
+function previewRaceCard(date, venue, number) {
+  if (date !== '2026-12-05' || venue !== '中山' || number !== 1) return null;
+  const entries = [
+    {n: 1, name: 'サンプルホースA', jockey: '架空騎手A', weight: 56, pop: 1, win: 2.8},
+    {n: 2, name: 'サンプルホースB', jockey: '架空騎手B', weight: 55, pop: 2, win: 4.6},
+    {n: 3, name: 'サンプルホースC', jockey: '架空騎手C', weight: 56, pop: 3, win: 8.2}
+  ];
+  return {
+    fields: {title: '中山1R（架空データ）'},
+    horses: parseExternal(JSON.stringify({
+      schema: 'turfynx-race-v1',
+      expectedCount: entries.length,
+      horses: entries
+    }))
+  };
+}
+
 function renderRaceCards() {
   const date = $('cardDate').value;
   const venue = $('cardVenue').value;
@@ -155,8 +173,9 @@ function renderRaceCards() {
     const button = document.createElement('button');
     button.type = 'button';
     button.disabled = !date || !venue;
-    button.textContent = number + 'R' + (saved ? ' ✓' : '');
-    button.setAttribute('aria-label', number + 'R ' + (saved ? '取り込み済み' : '未取り込み'));
+    const demo = !saved && date === '2026-12-05' && venue === '中山' && number === 1;
+    button.textContent = number + 'R' + (saved ? ' ✓' : demo ? ' デモ' : '');
+    button.setAttribute('aria-label', number + 'R ' + (saved ? '取り込み済み' : demo ? '架空データ' : '未取り込み'));
     button.addEventListener('click', () => openRaceCard(date, venue, number));
     list.append(button);
   }
@@ -174,7 +193,8 @@ function openRaceCard(date, venue, number) {
     return;
   }
   if (hasHorses && !isSample && !saveRaceCard()) return;
-  const card = loadRaceCards()[key];
+  const savedCard = loadRaceCards()[key];
+  const card = savedCard ?? previewRaceCard(date, venue, number);
   $('cardDate').value = $('raceDate').value = date;
   $('cardVenue').value = $('venue').value = venue;
   $('race').value = number;
@@ -196,7 +216,7 @@ function openRaceCard(date, venue, number) {
   scanFile = null;
   onlyWarnings = false;
   editScan();
-  isSample = false;
+  isSample = Boolean(card && !savedCard);
   horses = card?.horses ?? [];
   if (horses.length) render();
   else add();
@@ -206,9 +226,9 @@ function openRaceCard(date, venue, number) {
   if (card) go('analysis');
 }
 
-$('cardDate').value = $('raceDate').value;
+$('cardDate').value = '2026-12-05';
 $('cardVenue').innerHTML = $('venue').innerHTML;
-$('cardVenue').value = $('venue').value;
+$('cardVenue').value = '中山';
 $('cardDate').addEventListener('change', renderRaceCards);
 $('cardVenue').addEventListener('change', renderRaceCards);
 $('saveRaceCard').addEventListener('click', () => saveRaceCard(true));
