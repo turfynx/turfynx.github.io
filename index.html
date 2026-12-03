@@ -158,7 +158,7 @@ function previewRaceCard(date, venue, number) {
       schema: 'turfynx-race-v1',
       expectedCount: entries.length,
       horses: entries
-    }))
+    })).map(horse => ({...horse, manual: null, a: Array(fields.length).fill(null)}))
   };
 }
 
